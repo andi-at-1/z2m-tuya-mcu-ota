@@ -29,9 +29,15 @@ external converter** `mtg275-distance-report.mjs` and set `distance_report` to `
 | Device | MCU | Update | Duration |
 |---|---|---|---|
 | `_TZE204_dtzziy1e` (MTG275-ZB-RL, 24 GHz presence sensor) | WCH CH571F | 1.0.3 → 1.0.5 | approx. 14 min |
+| `_TZE200_rtrmfadk` (TRV602, radiator valve on batteries) | not opened¹ | 1.0.1 → 1.0.5 | 4 min, 867 blocks |
+| `_TZE204_rtrmfadk` (TRV601, radiator valve on batteries; Z2M shows it as Moes TRV801_1) | not opened¹ | 1.0.4 → 1.0.5 | 4 min, 867 blocks |
 
-Two devices updated successfully, both work normally afterwards. After the last block, one
-confirmed within 1 s, the other took 68 s. **Everything else is untested.**
+¹ The peripheral addresses in the image fit the Cmsemicon BAT32G/CMS32L family.
+
+Two presence sensors updated successfully, both work normally afterwards. After the last block, one
+confirmed within 1 s, the other took 68 s. One radiator valve of each type updated successfully,
+both confirmed within 1 s and kept their pairing and settings. Their battery percentage reads
+16-18 points lower right after the update. **Everything else is untested.**
 
 ## Warning
 

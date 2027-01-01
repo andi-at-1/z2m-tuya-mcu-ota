@@ -9,11 +9,16 @@ sensor): MCU 1.0.3 → 1.0.5 on two devices (25.09.2026, Ember adapter, Z2M 2.14
 plus a partial test transfer on 07.10.2026 (Z2M 2.14.2 / herdsman 10.10.0 with the fix below,
 SLZB-07 as coordinator, EmberZNet 8.2.2).
 
+Also updated: two battery radiator valves (`_TZE200_rtrmfadk`, `_TZE204_rtrmfadk`) to MCU 1.0.5 on
+01.01.2027 (Z2M 2.15.0 / herdsman 11.4.3, EmberZNet 7.4.1). Differences: they ask for 50-byte blocks,
+and the requests arrive parsed (`commandMcuOtaBlockDataRequest`) instead of `raw`. The extension
+works unchanged, because it reads `meta.rawData`.
+
 ## Status upstream
 
 | Problem | Where | Status |
 |---|---|---|
-| `mcuOtaBlockDataRequest.size` is 1 byte, frame arrives as `raw` | herdsman | issue [#1889](https://github.com/Koenkk/zigbee-herdsman/issues/1889), PR [#1898](https://github.com/Koenkk/zigbee-herdsman/pull/1898) |
+| `mcuOtaBlockDataRequest.size` is 1 byte, frame arrives as `raw` | herdsman | fixed in 11.0.1: issue [#1889](https://github.com/Koenkk/zigbee-herdsman/issues/1889), PR [#1898](https://github.com/Koenkk/zigbee-herdsman/pull/1898) |
 | multi-byte fields are big-endian, herdsman reads/writes little-endian | herdsman | open, not reported yet |
 | PID split into `key_hi`/`key_lo` | herdsman | open (FIXME in source) |
 | `crc` in `mcuOtaNotify` is a byte sum | herdsman | open |
@@ -111,13 +116,13 @@ version does not match the announcement was not tested.
 
 ### zigbee-herdsman
 
-1. `mcuOtaBlockDataRequest.size` → `DataType.UINT8` (PR for #1889).
+1. `mcuOtaBlockDataRequest.size` → `DataType.UINT8` (done in 11.0.1, PR #1898).
 2. Big-endian handling for `seq`, `offset`, `imageSize`, `crc` in 0x10–0x15, so that parsed
    values are the real ones (offset 48 is 48).
 3. PID as a fixed 8-byte octet field instead of `key_hi`/`key_lo`.
 4. Rename `crc` to something like `byteSum`, or document it.
-5. `mcuOtaResult` (0x15) defines `key_hi/key_lo/version` after `status`; only `seq` and `status`
-   were verified.
+5. `mcuOtaResult` (0x15) defines `key_hi/key_lo/version` after `status`; confirmed on `rtrmfadk`
+   (see the frames below).
 
 ### zigbee-herdsman-converters
 
@@ -145,4 +150,13 @@ Payload after the ZCL header, multi-byte values big-endian:
 | `0x12` | GW → device | seq(2) pid(8) version(1) size(4) bytesum(4) |
 | `0x13` | device → GW | seq(2) pid(8) version(1) offset(4) size(**1**) |
 | `0x14` | GW → device | seq(2) status(1) pid(8) version(1) offset(4) data(n) |
-| `0x15` | device → GW | seq(2) status(1) … (0 = success) |
+| `0x15` | device → GW | seq(2) status(1) pid(8) version(1) (status 0 = success) |
+
+Frames logged by a real Tuya gateway (Lidl Silvercrest, `/tmp/tuya.log`) while it updated
+`_TZE200_rtrmfadk` from 1.0.1 to 1.0.5. They confirm the big-endian fields and the byte sum:
+
+| Cmd | Payload |
+|---|---|
+| `0x12` | `0004 7274726d6661646b 45 0000a930 003c7683` (43312 bytes, byte sum `0x003c7683`) |
+| `0x13` | `0001 7274726d6661646b 45 00000000 32`, then offsets `00000032`, `00000064`, …; the last one asks for `0c` |
+| `0x15` | `0064 00 7274726d6661646b 45` |
